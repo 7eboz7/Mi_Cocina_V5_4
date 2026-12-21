@@ -80,4 +80,33 @@ button{max-width:100%;touch-action:manipulation}
  .modal-back{padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom))}
  .modal{width:100%;border-radius:16px}
 }
-
+/* Gestor de catálogos compartido, con estilos limitados a su contenedor. */
+.catalog-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.catalog-admin-grid>section,.catalog-manager{min-width:0}
+.catalog-manager{position:relative;margin:8px 0 18px}
+.catalog-manager>label{display:block;margin-bottom:6px;font-weight:650}
+.catalog-selection{min-height:20px;margin-bottom:6px;font-size:12px;color:var(--muted,#697386);overflow-wrap:anywhere}
+.catalog-selection.active{color:#16803a;font-weight:700}
+.catalog-combo{display:flex;width:100%;min-width:0}
+.catalog-combo input{min-width:0;width:100%;flex:1;padding:11px 12px;border:1px solid #94a3b8;border-radius:9px 0 0 9px;background:var(--card,#fff);color:inherit;font:inherit}
+.catalog-combo>button{flex:0 0 44px;min-height:44px;border:1px solid #94a3b8;border-left:0;border-radius:0 9px 9px 0;font-size:21px;cursor:pointer}
+.catalog-options{position:absolute;z-index:5;left:0;right:0;max-height:200px;overflow:auto;margin-top:3px;padding:4px;border:1px solid #94a3b8;border-radius:9px;background:var(--card,#fff);box-shadow:0 6px 20px #0002}
+.catalog-options[hidden]{display:none}
+.catalog-options button{display:block;width:100%;min-height:42px;padding:9px 10px;border:0;border-radius:6px;text-align:left;background:transparent;color:inherit;font:inherit;overflow-wrap:anywhere}
+.catalog-options button:hover,.catalog-options button:focus-visible{background:#dbeafe;color:#172334}
+.catalog-empty{padding:10px;color:var(--muted,#697386)}
+.catalog-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
+.catalog-actions button{min-width:0;min-height:42px;padding:8px 3px;border:0;border-radius:8px;color:#fff;font-weight:700;white-space:normal}
+.catalog-actions .catalog-edit{background:#175cd3}.catalog-actions .catalog-add{background:#16803a}.catalog-actions .catalog-remove{background:#b42332}.catalog-actions .catalog-undo{background:#7442b1}
+.catalog-actions button:disabled{opacity:.38;filter:grayscale(.7)}
+.catalog-confirm{margin-top:10px;padding:10px;border:2px solid #b42332;border-radius:9px;overflow-wrap:anywhere}
+.catalog-confirm[hidden]{display:none}
+.catalog-confirm button{min-height:40px;margin:4px 6px 0 0;padding:8px 11px;border-radius:7px}
+.catalog-confirm-yes{background:#b42332;color:white;border:0}
+.catalog-message{min-height:18px;margin-top:8px;font-size:12px;color:var(--muted,#697386);overflow-wrap:anywhere}
+.catalog-message.ok{color:#16803a}.catalog-message.error{color:#b42332}
+@media(max-width:520px){.catalog-admin-grid{grid-template-columns:minmax(0,1fr);gap:4px}.catalog-actions{gap:5px}.catalog-actions button{font-size:11px;padding-inline:2px}}
+/* Gestor de catálogos: resultados legibles y acciones antes del buscador. */
+.catalog-options{background:#fff;color:#172334;border-color:#94a3b8}
+.catalog-options button{color:#172334}
+.catalog-count{display:none}
