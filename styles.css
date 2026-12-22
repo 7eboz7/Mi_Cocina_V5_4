@@ -174,3 +174,41 @@ button{max-width:100%;touch-action:manipulation}
   min-height:48px;
 }
 .nav button small{display:block;margin:0;line-height:1.15;text-align:center}
+
+/* Ajuste definitivo de navegación: icono arriba, etiqueta compacta debajo */
+.nav{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:6px!important;
+}
+.nav button{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+  min-width:0!important;
+  min-height:52px!important;
+  padding:6px 3px!important;
+  line-height:1!important;
+  white-space:normal!important;
+}
+.nav button>.nav-icon{
+  display:block!important;
+  order:0!important;
+  font-size:19px!important;
+  line-height:1.1!important;
+  height:21px!important;
+}
+.nav button>small{
+  display:block!important;
+  order:1!important;
+  margin:0!important;
+  padding:0!important;
+  font-size:9px!important;
+  line-height:1.15!important;
+  font-weight:650!important;
+  text-align:center!important;
+  white-space:normal!important;
+}
