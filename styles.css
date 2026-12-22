@@ -213,3 +213,28 @@ button{max-width:100%;touch-action:manipulation}
   text-align:center!important;
   white-space:normal!important;
 }
+
+
+/* Botones del gestor: icono uniforme arriba y título debajo */
+.catalog-actions button{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  min-height:58px;
+  padding:6px 3px;
+  line-height:1.1;
+}
+.catalog-action-icon{
+  display:block;
+  min-height:23px;
+  font-size:19px;
+  line-height:1.1;
+}
+.catalog-action-title{
+  display:block;
+  text-align:center;
+  font-size:11px;
+  line-height:1.15;
+}
