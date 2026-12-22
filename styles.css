@@ -81,9 +81,9 @@ button{max-width:100%;touch-action:manipulation}
  .modal{width:100%;border-radius:16px}
 }
 /* Gestor de catálogos compartido, con estilos limitados a su contenedor. */
-.catalog-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.catalog-admin-grid>section,.catalog-manager{min-width:0}
-.catalog-manager{position:relative;margin:8px 0 18px}
+.catalog-admin-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.catalog-panel{min-width:0;border:1px solid var(--border,#d7e0da);border-radius:10px;padding:9px 10px;background:var(--surface,#f7faf8)}.catalog-panel>summary{font-size:14px;font-weight:700;cursor:pointer;list-style:none}.catalog-panel>summary::-webkit-details-marker{display:none}.catalog-panel>summary:after{content:"＋";float:right;color:var(--muted,#697386)}.catalog-panel[open]>summary:after{content:"−"}.catalog-admin-grid>section,.catalog-manager{min-width:0}
+.catalog-manager{position:relative;margin:12px 0 10px}
 .catalog-manager>label{display:block;margin-bottom:6px;font-weight:650}
 .catalog-selection{min-height:20px;margin-bottom:6px;font-size:12px;color:var(--muted,#697386);overflow-wrap:anywhere}
 .catalog-selection.active{color:#16803a;font-weight:700}
@@ -95,8 +95,8 @@ button{max-width:100%;touch-action:manipulation}
 .catalog-options button{display:block;width:100%;min-height:42px;padding:9px 10px;border:0;border-radius:6px;text-align:left;background:transparent;color:inherit;font:inherit;overflow-wrap:anywhere}
 .catalog-options button:hover,.catalog-options button:focus-visible{background:#dbeafe;color:#172334}
 .catalog-empty{padding:10px;color:var(--muted,#697386)}
-.catalog-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
-.catalog-actions button{min-width:0;min-height:42px;padding:8px 3px;border:0;border-radius:8px;color:#fff;font-weight:700;white-space:normal}
+.catalog-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0 0 12px}
+.catalog-actions button{min-width:0;min-height:38px;padding:7px 3px;border:0;border-radius:8px;color:#fff;font-size:12px;font-weight:650;white-space:normal}
 .catalog-actions .catalog-edit{background:#175cd3}.catalog-actions .catalog-add{background:#16803a}.catalog-actions .catalog-remove{background:#b42332}.catalog-actions .catalog-undo{background:#7442b1}
 .catalog-actions button:disabled{opacity:.38;filter:grayscale(.7)}
 .catalog-confirm{margin-top:10px;padding:10px;border:2px solid #b42332;border-radius:9px;overflow-wrap:anywhere}
@@ -105,7 +105,7 @@ button{max-width:100%;touch-action:manipulation}
 .catalog-confirm-yes{background:#b42332;color:white;border:0}
 .catalog-message{min-height:18px;margin-top:8px;font-size:12px;color:var(--muted,#697386);overflow-wrap:anywhere}
 .catalog-message.ok{color:#16803a}.catalog-message.error{color:#b42332}
-@media(max-width:520px){.catalog-admin-grid{grid-template-columns:minmax(0,1fr);gap:4px}.catalog-actions{gap:5px}.catalog-actions button{font-size:11px;padding-inline:2px}}
+@media(max-width:520px){.catalog-admin-grid{grid-template-columns:minmax(0,1fr);gap:8px}.catalog-panel{padding:8px}.catalog-panel>summary{font-size:13px}.catalog-manager>label{font-size:12px}.catalog-actions{gap:6px;margin-bottom:13px}.catalog-actions button{min-height:36px;font-size:11px;padding:6px 2px}.catalog-combo input{padding:10px;font-size:14px}.catalog-combo>button{flex-basis:40px;min-height:40px}.catalog-selection{font-size:11px}}
 /* Gestor de catálogos: resultados legibles y acciones antes del buscador. */
 .catalog-options{background:#fff;color:#172334;border-color:#94a3b8}
 .catalog-options button{color:#172334}
