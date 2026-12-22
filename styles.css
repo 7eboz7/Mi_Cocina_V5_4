@@ -110,3 +110,57 @@ button{max-width:100%;touch-action:manipulation}
 .catalog-options{background:#fff;color:#172334;border-color:#94a3b8}
 .catalog-options button{color:#172334}
 .catalog-count{display:none}
+
+/* Corrección V5.5.1: catálogos y encabezados integrados al tema nocturno */
+.catalog-panel{
+  --border:#34454c;
+  --surface:#141d21;
+  --card:#0d1316;
+  --muted:#aab9bf;
+  background:#141d21;
+  border-color:#34454c;
+  color:#e8eff1;
+}
+.catalog-panel>summary{
+  background:#203039;
+  color:#f1f6f7;
+}
+.catalog-panel>summary:after{color:#b8c8ce}
+.catalog-manager>label{color:#dce6e9}
+.catalog-selection{color:#aab9bf}
+.catalog-selection.active{color:#8ce0ad}
+.catalog-combo input{
+  background:#0d1316!important;
+  color:#edf3f5!important;
+  border-color:#465960;
+}
+.catalog-combo>button{
+  background:#26363d;
+  color:#edf3f5;
+  border-color:#465960;
+}
+.catalog-options{
+  background:#11191d;
+  color:#edf3f5;
+  border-color:#465960;
+  box-shadow:0 8px 22px #0009;
+}
+.catalog-options button{color:#edf3f5}
+.catalog-options button:hover,
+.catalog-options button:focus-visible{
+  background:#29443a;
+  color:#ffffff;
+}
+.catalog-empty,.catalog-message{color:#aab9bf}
+.catalog-message.ok{color:#8ce0ad}
+.catalog-message.error{color:#ff929b}
+.catalog-confirm{
+  background:#291d20;
+  border-color:#a8424d;
+  color:#ffe0e3;
+}
+.catalog-confirm button:not(.catalog-confirm-yes){
+  background:#26363d;
+  color:#edf3f5;
+  border:1px solid #465960;
+}
