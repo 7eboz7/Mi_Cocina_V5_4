@@ -256,7 +256,7 @@ function reportCompare(current,previous){
  const delta=current-previous;
  let change='Sin base anterior';
  if(previous>0)change=(delta>0?'+':'')+((delta/previous)*100).toFixed(1)+'%';
- else if(current>0)change='Nuevo gasto registrado';
+ else if(current>0)change='Nuevo gasto registrado';else change='Sin gasto en ambos periodos';
  return {current,previous,delta,change};
 }
 function reportCompareHtml(label,current,previous,currentLabel,previousLabel){
@@ -311,7 +311,7 @@ function renderReports(){
  const weekComparisons=reportCompareHtml('Gasto compartido',totals.sharedWeek,totals.sharedWeekPrev,period.week.label,period.week.previousLabel)+reportCompareHtml('Mercado',totals.marketWeek,totals.marketWeekPrev,period.week.label,period.week.previousLabel)+reportCompareHtml('Almuerzos',totals.mealsWeek,totals.mealsWeekPrev,period.week.label,period.week.previousLabel)+reportCompareHtml('Servicios · fecha de pago',totals.servicesWeek,totals.servicesWeekPrev,period.week.label,period.week.previousLabel);
  const monthComparisons=reportCompareHtml('Gasto compartido',totals.sharedMonth,totals.sharedMonthPrev,period.month.label,period.month.previousLabel)+reportCompareHtml('Mercado',totals.marketMonth,totals.marketMonthPrev,period.month.label,period.month.previousLabel)+reportCompareHtml('Almuerzos',totals.mealsMonth,totals.mealsMonthPrev,period.month.label,period.month.previousLabel)+reportCompareHtml('Servicios · fecha de pago',totals.servicesMonth,totals.servicesMonthPrev,period.month.label,period.month.previousLabel);
  const equivalentNote='Corte al '+today.toLocaleDateString('es-CO')+'. '+(previousMonthDay<today.getDate()?'El mes anterior se compara hasta su último día disponible ('+previousMonthDay+').':'Se comparan los mismos días acumulados.')+' Semana iniciada el domingo, según la lógica vigente de la aplicación.';
- const categories=[...new Set(market.map(x=>x.category))].sort((a,b)=>a.localeCompare(b,'es'));
+ const categories=[...new Set(market.filter(x=>reportInRange(x,period.week.start,period.week.end)||reportInRange(x,period.week.previousStart,period.week.previousEnd)||reportInRange(x,period.month.start,period.month.end)||reportInRange(x,period.month.previousStart,period.month.previousEnd)).map(x=>x.category))].sort((a,b)=>a.localeCompare(b,'es'));
  const categoryRows=categories.map(name=>{
   const cw=reportPeriodTotals(market.filter(x=>x.category===name),period.week.start,period.week.end),pw=reportPeriodTotals(market.filter(x=>x.category===name),period.week.previousStart,period.week.previousEnd);
   const cm=reportPeriodTotals(market.filter(x=>x.category===name),period.month.start,period.month.end),pm=reportPeriodTotals(market.filter(x=>x.category===name),period.month.previousStart,period.month.previousEnd);
