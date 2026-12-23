@@ -286,3 +286,12 @@ button{max-width:100%;touch-action:manipulation}
 .report-budget-panel .muted{color:#aebdc2}
 .report-budget-summary .between b{color:#dce8eb}
 @media(min-width:620px){.report-budget-grid{grid-template-columns:1fr 1fr}}
+
+.report-price-history{margin:0 0 8px 8px;padding:7px 9px;border-left:2px solid #426b58;background:#111a1e;border-radius:0 8px 8px 0}
+.report-price-history summary{font-size:10px;color:#a9dfc0;cursor:pointer;list-style:none}
+.report-price-history summary::-webkit-details-marker{display:none}
+.report-price-history[open] summary{margin-bottom:6px}
+.report-price-history .total-line{font-size:10px;gap:8px}
+.report-price-history .total-line b{font-size:10px;text-align:right}
+.bar-row{grid-template-columns:72px minmax(40px,1fr) auto}
+.bar-row>b{font-size:10px;white-space:nowrap;color:#dce8eb}
