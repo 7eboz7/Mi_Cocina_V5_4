@@ -244,7 +244,8 @@ function reportValidMeals(){
  return out;
 }
 function reportLedger(){
- const market=validMoves().filter(m=>!m.voided&&!m.voidedAt).map(m=>({kind:'Mercado',date:m.date,amount:moveTotal(m),id:m.id,productName:m.productName||'Producto',category:m.category||'Sin categoría',store:m.store||'Sin establecimiento',qty:m.qty,unit:m.unit,normalPrice:m.normalPrice,effectivePrice:m.effectivePrice,promo:!!m.promo,promoType:m.promoType,promoValue:m.promoValue,source:m}));
+ const migratedPurchaseIds=new Set((data.meals||[]).flatMap(m=>[m.id,m.legacyPurchaseId].filter(Boolean).map(String)));
+ const market=validMoves().filter(m=>!m.voided&&!m.voidedAt&&!migratedPurchaseIds.has(String(m.id))).map(m=>({kind:'Mercado',date:m.date,amount:moveTotal(m),id:m.id,productName:m.productName||'Producto',category:m.category||'Sin categoría',store:m.store||'Sin establecimiento',qty:m.qty,unit:m.unit,normalPrice:m.normalPrice,effectivePrice:m.effectivePrice,promo:!!m.promo,promoType:m.promoType,promoValue:m.promoValue,source:m}));
  const meals=reportValidMeals().map(m=>({kind:'Almuerzos',date:m.date,amount:Number(m.amount)||0,id:m.id,mealType:m.type||'Almuerzo',restaurant:m.restaurantName||m.store||'Sin establecimiento',members:(m.memberNames||[m.member||'']).filter(Boolean),note:m.note||m.observation||'',source:m}));
  const services=familyServices().map(x=>({kind:'Servicios',date:x.date,amount:Number(x.amount)||0,id:x.id,service:x.serviceName||x.type||x.name||'Servicio',provider:x.providerName||'',billingPeriod:x.billingPeriod||'',note:x.note||x.observation||'',source:x}));
  return {market,meals,services,shared:market.concat(meals),all:market.concat(meals,services)};
@@ -338,7 +339,8 @@ function renderReports(){
  const historyRows=(items)=>items.length?items.map(x=>'<div class="total-line"><span>'+esc(x.label)+'<small class="muted"> · Mercado '+money(x.market)+' · Almuerzos '+money(x.meals)+'</small></span><b>'+money(x.shared)+'</b></div>').join(''):'<p class="muted">Todavía no hay periodos históricos con registros.</p>';
  const servicePeriods={};services.forEach(x=>{const key=x.billingPeriod||'Sin periodo facturado';servicePeriods[key]=(servicePeriods[key]||0)+x.amount});
  const servicePeriodRows=Object.entries(servicePeriods).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>'<div class="total-line"><span>'+esc(k)+'</span><b>'+money(v)+'</b></div>').join('')||'<p class="muted">No hay pagos de servicios.</p>';
- const historyRecords=(data.purchases||[]).filter(x=>!isLunchMove(x)).map(x=>({kind:'Mercado',date:x.date,amount:moveTotal(x),id:x.id,voided:!!(x.voided||x.voidedAt),label:(x.productName||'Producto')+' · '+(x.store||'Sin establecimiento'),detail:Number(x.qty||0)+' '+(x.unit||'')+(x.promo?' · Promoción':'') ,source:x}))
+ const migratedPurchaseIds=new Set((data.meals||[]).flatMap(m=>[m.id,m.legacyPurchaseId].filter(Boolean).map(String)));
+ const historyRecords=(data.purchases||[]).filter(x=>!isLunchMove(x)&&!migratedPurchaseIds.has(String(x.id))).map(x=>({kind:'Mercado',date:x.date,amount:moveTotal(x),id:x.id,voided:!!(x.voided||x.voidedAt),label:(x.productName||'Producto')+' · '+(x.store||'Sin establecimiento'),detail:Number(x.qty||0)+' '+(x.unit||'')+(x.promo?' · Promoción':'') ,source:x}))
  .concat((data.meals||[]).map(x=>({kind:'Almuerzos',date:x.date,amount:Number(x.amount)||0,id:x.id,voided:!!(x.voided||x.voidedAt),label:(x.type||'Almuerzo')+' · '+(x.restaurantName||x.store||'Sin establecimiento'),detail:(x.memberNames||[x.member||'']).filter(Boolean).join(', ')+(x.note?' · '+x.note:''),source:x})))
  .concat((data.services||[]).map(x=>({kind:'Servicios',date:x.date,amount:Number(x.amount)||0,id:x.id,voided:!!(x.voided||x.voidedAt),label:(x.serviceName||x.type||'Servicio')+' · '+(x.providerName||'Sin proveedor'),detail:(x.billingPeriod?'Periodo facturado '+x.billingPeriod:'Sin periodo facturado')+(x.note?' · '+x.note:''),source:x})))
  .sort((a,b)=>parseLocalDate(b.date)-parseLocalDate(a.date));
