@@ -274,3 +274,15 @@ button{max-width:100%;touch-action:manipulation}
 .report-body .report-comparison:last-child{border-bottom:1px solid #304047}
 .report-body .report-kpis+.report-budget-summary{margin-top:0}
 @media(min-width:520px){.report-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.report-kpi.primary-kpi{grid-column:span 2}}
+
+.report-budget-grid{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}
+.report-budget-panel{min-width:0;border:1px solid #35464d;border-radius:12px;padding:11px;background:#141f24}
+.report-budget-panel h4{margin:2px 0 9px;color:#e6eff1}
+.report-budget-panel .field label{color:#b7c5ca}
+.report-budget-panel input{background:#0e171b;border-color:#3b4b52;color:#edf5f7}
+.report-budget-panel .report-budget-summary{margin-top:9px}
+.report-budget-panel .total-line{color:#dce7ea}
+.report-budget-panel .total-line b{color:#a8edc1;white-space:nowrap}
+.report-budget-panel .muted{color:#aebdc2}
+.report-budget-summary .between b{color:#dce8eb}
+@media(min-width:620px){.report-budget-grid{grid-template-columns:1fr 1fr}}
