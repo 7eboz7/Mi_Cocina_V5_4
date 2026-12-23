@@ -238,3 +238,14 @@ button{max-width:100%;touch-action:manipulation}
   font-size:11px;
   line-height:1.15;
 }
+
+/* Corrección de catálogos: listas en flujo para evitar recortes por overflow de acordeones. */
+.catalog-options{position:relative!important;left:auto!important;right:auto!important;top:auto!important;z-index:1;display:block;width:100%;max-height:220px;overflow-y:auto;overscroll-behavior:contain;margin:6px 0 10px;}
+.admin-root,.admin-section,.report-accordion{overflow:visible!important;}
+.admin-root>summary,.admin-section>summary,.report-accordion>summary{border-radius:11px;}
+#adminProductCategory{display:block;width:calc(100% - 24px);max-width:calc(100% - 24px);min-width:0;margin:6px 12px 12px;}
+.admin-section>label[for="adminProductCategory"]{margin-left:12px;margin-right:12px;}
+.admin-section>.muted{overflow-wrap:anywhere;}
+.catalog-manager,.catalog-manager *{min-width:0;max-width:100%;}
+.catalog-combo,.catalog-actions,.catalog-confirm{width:100%;min-width:0;}
+@media(max-width:420px){.catalog-actions{grid-template-columns:repeat(4,minmax(0,1fr));}.catalog-actions button{font-size:10px;}}
