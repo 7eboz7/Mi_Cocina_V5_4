@@ -237,20 +237,20 @@ function initializeReportBudgets(target=data){
  if(!target.marketBudget||typeof target.marketBudget!=='object')target.marketBudget={weekly:Math.max(0,Number(target.budgets.weekly)||0),monthly:Math.max(0,Number(target.budgets.monthly)||0)};
  else target.marketBudget={weekly:Math.max(0,Number(target.marketBudget.weekly)||0),monthly:Math.max(0,Number(target.marketBudget.monthly)||0)};
  const prior=target.mealBudgetSettings&&typeof target.mealBudgetSettings==='object'?target.mealBudgetSettings:{};
- target.mealBudgetSettings={people:Math.max(1,Math.floor(Number(prior.people)||3)),perPerson:Math.max(0,Number(prior.perPerson)||0),outingsPerWeek:Math.max(0,Number(prior.outingsPerWeek)||6)};
+ target.mealBudgetSettings={people:Math.max(1,Math.floor(Number(prior.people)||3)),perPerson:Math.max(0,Number(prior.perPerson===undefined?17000:prior.perPerson)||0),outingsPerWeek:Math.max(0,Number(prior.outingsPerWeek===undefined?6:prior.outingsPerWeek)||0)};
 }
 function calculateMealBudget(settings){
- const people=Math.max(1,Math.floor(Number(settings?.people)||3)),perPerson=Math.max(0,Number(settings?.perPerson)||0),outingsPerWeek=Math.max(0,Number(settings?.outingsPerWeek)||0);
+ const people=Math.max(1,Math.floor(Number(settings?.people)||3)),perPerson=Math.max(0,Number(settings?.perPerson===undefined?17000:settings.perPerson)||0),outingsPerWeek=Math.max(0,Number(settings?.outingsPerWeek===undefined?6:settings.outingsPerWeek)||0);
  const outing=people*perPerson,weekly=outing*outingsPerWeek;
  return {people,perPerson,outingsPerWeek,outing,weekly,monthly:weekly*52/12,annual:weekly*52};
 }
 function reportValidMeals(){
- const seenIds=new Set(),seenLegacy=new Set(),out=[];
+ const seenIds=new Set(),out=[];
  for(const m of (data.meals||[])){
   if(m.voided||m.voidedAt)continue;
   const id=String(m.id||''),legacy=String(m.legacyPurchaseId||'');
-  if((id&&seenIds.has(id))||(legacy&&seenLegacy.has(legacy)))continue;
-  if(id)seenIds.add(id);if(legacy)seenLegacy.add(legacy);
+  if((id&&seenIds.has(id))||(legacy&&seenIds.has(legacy)))continue;
+  if(id)seenIds.add(id);if(legacy)seenIds.add(legacy);
   out.push(m);
  }
  return out;
