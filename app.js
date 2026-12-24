@@ -363,6 +363,7 @@ function renderReports(){
  root.querySelector('#runFinancialReport').addEventListener('click',()=>{renderReports();$('reportGenerated')?.scrollIntoView({behavior:'smooth',block:'start'})});
  root.querySelector('#exportCurrentReport').addEventListener('click',exportCurrentReport);
  root.querySelector('#exportFamilySummary')?.addEventListener('click',exportFamilySummary);
+ root.querySelector('#exportFamilyHistory')?.addEventListener('click',exportFamilyHistory);
  root.querySelector('#saveFrequentReport').addEventListener('click',saveFrequentReport);
  root.querySelector('#reportSavedSelect')?.addEventListener('change',e=>{const x=data.reportSavedQueries?.[Number(e.target.value)];if(x?.query){reportQueryState={...x.query,filters:{...x.query.filters}};renderReports()}});
 }
