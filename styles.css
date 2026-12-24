@@ -295,3 +295,22 @@ button{max-width:100%;touch-action:manipulation}
 .report-price-history .total-line b{font-size:10px;text-align:right}
 .bar-row{grid-template-columns:72px minmax(40px,1fr) auto}
 .bar-row>b{font-size:10px;white-space:nowrap;color:#dce8eb}
+
+/* Generador financiero guiado: compacto, progresivo y sin indicadores de existencias */
+.report-builder{margin:10px 0 14px;padding:12px;background:#141d21;border:1px solid #34454c;border-radius:12px}
+.report-builder h3{margin:0 0 7px;color:#edf5f7;font-size:15px}
+.report-builder h4,.report-result h4{color:#dce8eb;font-size:12px;margin:13px 0 7px}
+.report-builder .field label{display:block;color:#bdcbd0;font-size:11px;margin-bottom:5px}
+.report-builder select,.report-builder input[type=date],.report-builder input[type=number]{width:100%;min-width:0;background:#0d1519;color:#edf5f7;border:1px solid #465960;border-radius:8px;padding:10px;font:inherit}
+.report-builder .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.report-builder .form-grid>.field:first-child:nth-last-child(3){grid-column:1/-1}
+.report-mode{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
+.report-mode .checkline{padding:8px;border:1px solid #34454c;border-radius:8px;background:#172126}
+.report-result{margin:12px 0;padding:12px;background:#11191d;border:1px solid #34454c;border-radius:12px}
+.report-result section{margin:10px 0}
+.report-result .report-kpi{margin:8px 0}
+.report-detail-list{margin:10px 0;padding:9px;border:1px solid #34454c;border-radius:9px;background:#172126}
+.report-detail-list>summary{color:#a9dfc0;font-weight:700;font-size:11px;cursor:pointer}
+.report-detail-list .history-entry{padding:8px 0}
+.report-result .report-delta{font-weight:750}
+@media(max-width:390px){.report-builder .form-grid{grid-template-columns:minmax(0,1fr)}.report-mode{grid-template-columns:1fr}}
