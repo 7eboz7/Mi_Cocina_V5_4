@@ -95,16 +95,31 @@
     return{already:false,plan,issues,duplicates};
   }
   function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function revealImportPanel(root){
+    // Abrir la vista y todos los contenedores plegables que alojan el panel.
+    try{
+      const adminButton=document.querySelector('[data-view="admin"]');
+      if(adminButton)adminButton.click();
+      let parent=root.parentElement;
+      while(parent){
+        if(parent.tagName==='DETAILS')parent.open=true;
+        parent=parent.parentElement;
+      }
+      root.hidden=false;
+      root.scrollIntoView?.({behavior:'auto',block:'center'});
+    }catch(err){console.warn('No se pudo enfocar el panel de transferencia:',err)}
+  }
   function showPanel(pkg,result){
     const root=document.getElementById('shareImportPanel');if(!root)return;
     const total=result.plan.purchases.length+result.plan.meals.length+result.plan.services.length;
-    root.innerHTML='<h3>Paquete recibido</h3><p class="muted">ID: '+escapeHTML(pkg.batchId)+'</p>'+
+    const fileName=pendingInbox?.files?.find(x=>x?.name)?.name||'Contenido compartido';
+    root.innerHTML='<h3>Paquete recibido</h3><p class="muted">Archivo: '+escapeHTML(fileName)+'</p><p class="muted">ID: '+escapeHTML(pkg.batchId)+'</p>'+
       (result.already?'<p>Este paquete ya fue incorporado anteriormente. No se repetirán sus registros.</p>':
       '<div class="share-counts"><span>Compras: <b>'+result.plan.purchases.length+'</b></span><span>Comidas: <b>'+result.plan.meals.length+'</b></span><span>Servicios: <b>'+result.plan.services.length+'</b></span><span>Duplicados: <b>'+result.duplicates.length+'</b></span></div>'+
       (result.issues.length?'<div class="warning-box"><b>Requiere corrección antes de incorporar</b><ul>'+result.issues.map(x=>'<li>'+escapeHTML(x)+'</li>').join('')+'</ul></div>':'<p class="muted">Validación correcta. Se hará una copia de seguridad local antes de guardar. Los registros se agregarán sin reemplazar información existente.</p>')+
       '<button class="primary full" id="confirmShareImport" '+(!total||result.issues.length?'disabled':'')+'>Confirmar e incorporar paquete</button>')+
       '<button class="secondary full" id="dismissShareImport">Cerrar</button>';
-    root.hidden=false;
+    revealImportPanel(root);
     document.getElementById('confirmShareImport')?.addEventListener('click',()=>commit(pkg,result));
     document.getElementById('dismissShareImport')?.addEventListener('click',()=>{root.hidden=true;root.innerHTML=''});
   }
@@ -143,7 +158,7 @@
   function showError(err){
     const root=document.getElementById('shareImportPanel');if(!root)return;
     root.innerHTML='<h3>No se pudo validar el contenido</h3><p class="muted">'+escapeHTML(err.message||'Contenido no válido')+'</p><p class="muted">El contenido permanece en la bandeja temporal. Puedes corregir el paquete y compartirlo de nuevo; no se modificaron tus registros.</p><button class="secondary full" id="closeShareError">Cerrar</button>';
-    root.hidden=false;document.getElementById('closeShareError').addEventListener('click',()=>{root.hidden=true;root.innerHTML=''});
+    revealImportPanel(root);document.getElementById('closeShareError').addEventListener('click',()=>{root.hidden=true;root.innerHTML=''});
   }
   async function receive(){
     if(!new URLSearchParams(location.search).has('shared'))return;
