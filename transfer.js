@@ -2,7 +2,7 @@
 (() => {
   const DB_NAME='mi-cocina-share-inbox', STORE='inbox';
   const norm=s=>String(s??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('es').replace(/\\s+/g,' ').trim();
-  const parseDate=s=>{const d=new Date(s);return Number.isNaN(d.getTime())?null:d.toISOString()};
+  const parseDate=s=>{const raw=String(s??'').trim(),d=new Date(raw);if(!raw||Number.isNaN(d.getTime()))return null;if(/^\\d{4}-\\d{2}-\\d{2}$/.test(raw))return raw;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')};
   const openDB=()=>new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
   async function takeInbox(){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE),r=store.getAll();r.onsuccess=()=>{const items=r.result||[];items.sort((a,b)=>b.createdAt-a.createdAt);const latest=items[0];if(latest)store.delete(latest.id);resolve(latest||null)};r.onerror=()=>reject(r.error);tx.oncomplete=()=>db.close()})}
   function readPackage(item){
