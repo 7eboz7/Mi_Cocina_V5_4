@@ -110,9 +110,9 @@
   }
   async function commit(pkg,result){
     const button=document.getElementById('confirmShareImport');if(button)button.disabled=true;
-    let snapshotId=null;
+    let snapshotId=null,writeAttempted=false,currentRaw=null;
     try{
-      const currentRaw=localStorage.getItem('miCocinaV5');
+      currentRaw=localStorage.getItem('miCocinaV5');
       if(currentRaw===null)throw Error('No se encontró el almacenamiento local esperado. No se modificó nada.');
       const next=JSON.parse(JSON.stringify(data));
       next.purchases.push(...result.plan.purchases);next.meals.push(...result.plan.meals);next.services.push(...result.plan.services);
@@ -121,6 +121,7 @@
       if(next.purchases.length<data.purchases.length||next.meals.length<data.meals.length||next.services.length<data.services.length)throw Error('La validación interna detectó una reducción inesperada.');
       snapshotId=await saveLocalSnapshot(currentRaw);
       const serialized=JSON.stringify(next);
+      writeAttempted=true;
       localStorage.setItem('miCocinaV5',serialized);
       if(localStorage.getItem('miCocinaV5')!==serialized)throw Error('No se pudo verificar la escritura local.');
       data=next;
@@ -131,6 +132,7 @@
       root.innerHTML='<h3>Incorporación completada</h3><p>Compras: '+result.plan.purchases.length+' · Comidas: '+result.plan.meals.length+' · Servicios: '+result.plan.services.length+'</p><p class="muted">Los datos anteriores se conservaron. Se creó una copia local previa y el paquete quedó registrado para evitar duplicados.</p><button class="secondary full" id="closeShareResult">Cerrar</button>';
       document.getElementById('closeShareResult').addEventListener('click',()=>{root.hidden=true;root.innerHTML=''});
     }catch(err){
+      if(writeAttempted&&currentRaw!==null){try{localStorage.setItem('miCocinaV5',currentRaw)}catch(restoreError){console.error('No fue posible restaurar el valor previo; conservar copia local:',restoreError)}}
       if(snapshotId){
         try{const db=await openDB();const tx=db.transaction(BACKUP_STORE,'readonly'),r=tx.objectStore(BACKUP_STORE).get(snapshotId);await new Promise((resolve,reject)=>{r.onsuccess=resolve;r.onerror=()=>reject(r.error)});db.close()}catch(_){}
       }
