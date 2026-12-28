@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const app=fs.readFileSync('app.js','utf8');
+const transfer=fs.readFileSync('transfer.js','utf8');
+assert.match(app,/function isFinancialPurchase\(m\)\{return m\.test!==true&&m\.source!=='test'\}/);
+assert.match(app,/function validMoves\(\)\{return data\.purchases\.filter\(m=>!m\.voidedAt&&!m\.voided&&isFinancialPurchase\(m\)&&!isLunchMove\(m\)\)\}/);
+assert.match(app,/voided:false,test:false\};\s*data\.purchases\.push\(move\)/);
+assert.match(transfer,/test:\(pkg\.testOnly===true\|\|m\.test===true\|\|m\.source==='test'\)/);
+const isFinancialPurchase=m=>m.test!==true&&m.source!=='test';
+assert.equal(isFinancialPurchase({test:true}),false);
+assert.equal(isFinancialPurchase({source:'test'}),false);
+assert.equal(isFinancialPurchase({test:false}),true);
+assert.equal(isFinancialPurchase({}),true);
+assert.equal(isFinancialPurchase({test:undefined}),true);
+console.log('OK: pruebas excluidas; compras reales y registros antiguos sin marca incluidos.');
