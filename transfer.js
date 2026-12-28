@@ -88,7 +88,7 @@
     const ensureProduct=m=>{
       const name=String(m.productName||'').trim();if(!name)return null;
       let p=findName(data.products||[],name);
-      if(p){if(p.archived){p={...p,archived:false};plan.catalog.products.push(p)}return p}
+      if(p){if(p.archived&&!planned('products',name)){p={...p,archived:false};plan.catalog.products.push(p)}return planned('products',name)||p}
       p=planned('products',name);
       if(p)return p;
       p={id:makeId('import-product-',name,[data.products,plan.catalog.products]),name,category:categoryFor(m)};
