@@ -66,7 +66,13 @@
       const n=norm(m.productName);
       if(/veneno|cucaracha|plagas|insecticida|rodenticida/.test(n))return 'Control de plagas';
       if(/lavaloza|vinagre de aseo|desengrasante|desinfectante|limpiador/.test(n))return 'Aseo del hogar';
-      if(/huevo|queso|cuajada|yogur|leche|arandano|uva|manzana|pera|papaya|banano|aguacate|tomate|cilantro|remolacha|lechuga|maiz|habichuela|ayaco|arroz|papa|platano|champinon|alita|arepa|piña/.test(n))return 'Mercado';
+      if(/huevo|queso|cuajada|yogur|leche en polvo/.test(n))return '🥚 Huevos, lácteos y quesos';
+      if(/alita|pollo|carne|pescado/.test(n))return '🍗 Carnes, aves y pescados';
+      if(/tomate|cilantro|remolacha|lechuga|habichuela|maiz tierno|champi/.test(n))return '🥬 Verduras y hortalizas';
+      if(/arandano|uva|manzana|pera|papaya|banano|aguacate|piña|platano/.test(n))return /platano/.test(n)?'🥔 Tubérculos y plátanos':'🍎 Frutas';
+      if(/papa|yuca/.test(n))return '🥔 Tubérculos y plátanos';
+      if(/maiz|avena|arroz|lenteja|arveja/.test(n))return '🌾 Granos, cereales y legumbres';
+      if(/arepa|ayaco|practiarepa/.test(n))return '🫙 Despensa y complementos';
       return 'Otros productos';
     };
     const ensureCategory=name=>{if(!data.categories?.some(x=>norm(x)===norm(name))&&!plan.catalog.categories.some(x=>norm(x)===norm(name)))plan.catalog.categories.push(name)};
