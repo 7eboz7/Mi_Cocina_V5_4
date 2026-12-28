@@ -170,12 +170,12 @@
       next.familyRoster=Array.isArray(next.familyRoster)?next.familyRoster:[];
       next.establishmentDirectory=Array.isArray(next.establishmentDirectory)?next.establishmentDirectory:[];
       next.status=next.status&&typeof next.status==='object'?next.status:{};
-      for(const c of result.plan.catalog.categories)if(!next.categories.some(x=>norm(x)===norm(c)))next.categories.push(c);
-      for(const p of result.plan.catalog.products)if(!next.products.some(x=>norm(x.name)===norm(p.name))){next.products.push(p);next.status[p.id]='unset'}
+      for(const c of result.plan.catalog.categories){if(!next.categories.some(x=>norm(x)===norm(c)))next.categories.push(c);next.archivedCategories=(next.archivedCategories||[]).filter(x=>norm(x)!==norm(c))}
+      for(const p of result.plan.catalog.products){const i=next.products.findIndex(x=>norm(x.name)===norm(p.name));if(i>=0)next.products[i]={...next.products[i],archived:false};else{next.products.push(p);next.status[p.id]='unset'}}
       for(const n of result.plan.catalog.stores)if(!next.stores.some(x=>norm(x)===norm(n)))next.stores.push(n);
-      for(const x of result.plan.catalog.storeCatalog)if(!next.storeCatalog.some(y=>norm(y.name)===norm(x.name)))next.storeCatalog.push(x);
-      for(const x of result.plan.catalog.familyRoster)if(!next.familyRoster.some(y=>norm(y.name)===norm(x.name)))next.familyRoster.push(x);
-      for(const x of result.plan.catalog.establishmentDirectory)if(!next.establishmentDirectory.some(y=>norm(y.name)===norm(x.name)))next.establishmentDirectory.push(x);
+      for(const x of result.plan.catalog.storeCatalog){const i=next.storeCatalog.findIndex(y=>norm(y.name)===norm(x.name));if(i>=0)next.storeCatalog[i]={...next.storeCatalog[i],archived:false};else next.storeCatalog.push(x)}
+      for(const x of result.plan.catalog.familyRoster){const i=next.familyRoster.findIndex(y=>norm(y.name)===norm(x.name));if(i>=0)next.familyRoster[i]={...next.familyRoster[i],archived:false};else next.familyRoster.push(x)}
+      for(const x of result.plan.catalog.establishmentDirectory){const i=next.establishmentDirectory.findIndex(y=>norm(y.name)===norm(x.name));if(i>=0)next.establishmentDirectory[i]={...next.establishmentDirectory[i],archived:false};else next.establishmentDirectory.push(x)}
       next.purchases.push(...result.plan.purchases);next.meals.push(...result.plan.meals);next.services.push(...result.plan.services);
       next.importReceipts=Array.isArray(next.importReceipts)?next.importReceipts:[];
       next.importReceipts.push({batchId:pkg.batchId,fingerprint:JSON.stringify(pkg),importedAt:new Date().toISOString(),counts:{purchases:result.plan.purchases.length,meals:result.plan.meals.length,services:result.plan.services.length}});
