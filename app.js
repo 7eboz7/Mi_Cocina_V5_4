@@ -60,7 +60,8 @@ function migrateLegacyLunches(target=data){
  target.purchases=kept;
 }
 function isLunchMove(m){const product=data?.products?.find(p=>p.id===m.productId);return isLunchCategory(m.category)||isLunchCategory(product?.category)}
-function validMoves(){return data.purchases.filter(m=>!m.voidedAt&&!m.voided&&!isLunchMove(m))}
+function isFinancialPurchase(m){return m.test!==true&&m.source!=='test'}
+function validMoves(){return data.purchases.filter(m=>!m.voidedAt&&!m.voided&&isFinancialPurchase(m)&&!isLunchMove(m))}
 function moveTotal(m){return Number(m.total)||0}
 function weekMoves(value=new Date()){const key=weekKey(value);return validMoves().filter(m=>weekKey(m.date)===key)}
 const dateLabel=s=>parseLocalDate(s).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'});
@@ -161,7 +162,7 @@ function addPurchase(id){
  if(!p||!(qty>0&&total>0&&normal>0&&effective>0)||!Number.isFinite(total)){toast('Completa los datos de la compra con valores válidos.');return}
  const store=activeStore()||d.store,date=now(),wk=weekKey(date);
  if(!confirm(`Registrar ${p.name} en ${store}?`)){ $('establishment').focus(); $('establishment').scrollIntoView({behavior:'smooth',block:'center'}); return; }
- const move={id:crypto.randomUUID(),sessionId:wk,weekKey:wk,mode:d.mode,productId:id,productName:p.name,category:p.category,store,date,qty,unit:d.unit,unitFactor:u.factor,base:u.base,normalPrice:normal,effectivePrice:effective,promo:!!d.promo,promoType:d.promoType,promoValue:Number(d.promoValue)||0,total,delivered:(d.delivered===undefined||d.delivered==='')?null:Number(d.delivered),change:(d.delivered!==undefined&&d.delivered!=='')?Math.max(0,Number(d.delivered)-total):null,voided:false};
+ const move={id:crypto.randomUUID(),sessionId:wk,weekKey:wk,mode:d.mode,productId:id,productName:p.name,category:p.category,store,date,qty,unit:d.unit,unitFactor:u.factor,base:u.base,normalPrice:normal,effectivePrice:effective,promo:!!d.promo,promoType:d.promoType,promoValue:Number(d.promoValue)||0,total,delivered:(d.delivered===undefined||d.delivered==='')?null:Number(d.delivered),change:(d.delivered!==undefined&&d.delivered!=='')?Math.max(0,Number(d.delivered)-total):null,voided:false,test:false};
  data.purchases.push(move);data.status[id]='have';data.excluded=data.excluded.filter(x=>x!==id);data.shopping=data.shopping.filter(x=>x.productId!==id);delete data.drafts[id];
  save();openProduct=null;render();toast('Movimiento registrado: '+p.name);
 }
