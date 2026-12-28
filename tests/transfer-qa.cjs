@@ -15,5 +15,5 @@ assert.match(source, /const planned=\(key,name\)=>plan\.catalog\[key\]\.find/);
 assert.match(source, /const makeId=\(prefix,name,collections\)=>/);
 assert.match(source, /data=previousData;render\(\)/, 'rollback must restore in-memory data and rerender');
 assert.match(source, /current\.restaurantName\|\|current\.store/, 'meal duplicate check must accept legacy store field');
-assert.match(source, /if\(p\?\.archived&&!planned\('products',name\)\)/, 'reactivation must be planned once');
+assert.match(source, /p\.archived&&!planned\('products',name\)/, 'reactivation must be planned once');
 console.log('Transfer QA: date validation, ID planning, catalog deduplication and rollback safeguards passed.');
