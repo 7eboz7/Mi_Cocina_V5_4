@@ -87,9 +87,9 @@
     const ensureStore=name=>{
       const n=String(name||'').trim();if(!n)return false;
       const found=(data.storeCatalog||[]).find(x=>norm(x.name)===norm(n));
-      if(found){if(found.archived)plan.catalog.storeCatalog.push({...found,archived:false});return true}
       const legacy=(data.stores||[]).some(x=>norm(x)===norm(n));
       if(!legacy)plan.catalog.stores.push(n);
+      if(found){if(found.archived)plan.catalog.storeCatalog.push({...found,archived:false});return true}
       plan.catalog.storeCatalog.push({id:'import-store-'+norm(n).replace(/[^a-z0-9]+/g,'-'),name:n,archived:false});
       return true;
     };
