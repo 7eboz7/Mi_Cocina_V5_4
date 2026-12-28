@@ -19,5 +19,7 @@ jobs:
           node --check transfer.js
       - name: Transfer regression tests
         run: node tests/transfer-qa.cjs
+      - name: Test purchase isolation regression tests
+        run: node tests/test-isolation.test.js
       - name: Share target manifest checks
         run: node -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('./manifest.webmanifest','utf8')); if(!m.share_target || !m.share_target.action) process.exit(1)"
