@@ -1,0 +1,23 @@
+name: Transfer QA
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/smart-transfer-catalogs-20261227]
+jobs:
+  transfer-qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax checks
+        run: |
+          node --check app.js
+          node --check catalog-manager.js
+          node --check transfer.js
+      - name: Transfer regression tests
+        run: node tests/transfer-qa.cjs
+      - name: Share target manifest checks
+        run: node -e "const m=require('./manifest.webmanifest'); if(!m.share_target || !m.share_target.action) process.exit(1)"
