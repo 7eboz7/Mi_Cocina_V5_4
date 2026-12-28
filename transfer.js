@@ -54,21 +54,46 @@
     return p;
   }
   function validateAndPlan(pkg){
-    const source=pkg.records,plan={purchases:[],meals:[],services:[]},issues=[],duplicates=[];
+    const source=pkg.records,plan={purchases:[],meals:[],services:[],catalog:{products:[],categories:[],stores:[],storeCatalog:[],familyRoster:[],establishmentDirectory:[]}},issues=[],duplicates=[];
     const receipts=Array.isArray(data.importReceipts)?data.importReceipts:[];
     const priorBatch=receipts.find(x=>x.batchId===pkg.batchId);
     if(priorBatch){if(priorBatch.fingerprint===JSON.stringify(pkg))return{already:true,plan,issues,duplicates};throw Error('El identificador de este paquete ya existe con contenido diferente. No se incorporó nada.')}
     const unique=(items,label)=>{const ids=new Set();for(const x of items){if(!x||typeof x.id!=='string'||!x.id.trim()||ids.has(x.id))throw Error(label+': identificador faltante o repetido.');ids.add(x.id)}};
     for(const type of ['purchases','meals','services'])unique(source[type]||[],type);
-    const findName=(items,name)=>items.find(x=>!x.archived&&norm(x.name)===norm(name));
+    const findName=(items,name)=>items.find(x=>norm(x.name)===norm(name));
+    const categoryFor=(m)=>{
+      if(String(m.category||'').trim())return String(m.category).trim();
+      const n=norm(m.productName);
+      if(/veneno|cucaracha|plagas|insecticida|rodenticida/.test(n))return 'Control de plagas';
+      if(/lavaloza|vinagre de aseo|desengrasante|desinfectante|limpiador/.test(n))return 'Aseo del hogar';
+      if(/huevo|queso|cuajada|yogur|leche|arandano|uva|manzana|pera|papaya|banano|aguacate|tomate|cilantro|remolacha|lechuga|maiz|habichuela|ayaco|arroz|papa|platano|champinon|alita|arepa|piña/.test(n))return 'Mercado';
+      return 'Otros productos';
+    };
+    const ensureCategory=name=>{if(!data.categories?.some(x=>norm(x)===norm(name))&&!plan.catalog.categories.some(x=>norm(x)===norm(name)))plan.catalog.categories.push(name)};
+    const ensureProduct=m=>{
+      const name=String(m.productName||'').trim();if(!name)return null;
+      let p=findName(data.products||[],name);
+      if(p){if(p.archived){p={...p,archived:false};plan.catalog.products.push(p)}return p}
+      p={id:'import-product-'+norm(name).replace(/[^a-z0-9]+/g,'-'),name,category:categoryFor(m)};
+      if((data.products||[]).some(x=>x.id===p.id)||plan.catalog.products.some(x=>x.id===p.id))p.id+='-'+String((data.products||[]).length+plan.catalog.products.length+1);
+      ensureCategory(p.category);plan.catalog.products.push(p);return p;
+    };
+    const ensureStore=name=>{
+      const n=String(name||'').trim();if(!n)return false;
+      const found=(data.storeCatalog||[]).find(x=>norm(x.name)===norm(n));
+      if(found){if(found.archived)plan.catalog.storeCatalog.push({...found,archived:false});return true}
+      const legacy=(data.stores||[]).some(x=>norm(x)===norm(n));
+      if(!legacy)plan.catalog.stores.push(n);
+      plan.catalog.storeCatalog.push({id:'import-store-'+norm(n).replace(/[^a-z0-9]+/g,'-'),name:n,archived:false});
+      return true;
+    };
     for(const m of source.purchases||[]){
-      const p=findName(data.products.filter(x=>!x.archived),m.productName);
+      const p=ensureProduct(m);
       const storeName=String(m.store||'').trim();
-      const store=(data.stores||[]).find(x=>norm(x)===norm(storeName));
-      const catalogStore=findName(data.storeCatalog||[],storeName);
+      const store=ensureStore(storeName);
       const unit=UNITS[m.unit];
-      if(!p){issues.push('Producto no encontrado o archivado en el catálogo: '+(m.productName||'(sin nombre)'));continue}
-      if(!store||((data.storeCatalog||[]).length&&!catalogStore)){issues.push('Establecimiento no encontrado o archivado: '+(m.store||'(sin nombre)'));continue}
+      if(!p){issues.push('Producto sin nombre: '+(m.id||'(sin identificador)'));continue}
+      if(!store){issues.push('Establecimiento sin nombre: '+(m.id||p.name));continue}
       const date=parseDate(m.date),qty=Number(m.qty),total=Number(m.total),normal=Number(m.normalPrice),effective=Number(m.effectivePrice);
       if(!date||!Number.isFinite(qty)||!(qty>0)||!Number.isFinite(total)||!(total>0)||!Number.isFinite(normal)||!(normal>0)||!Number.isFinite(effective)||!(effective>0)||!unit||!Number.isFinite(Number(unit.factor))||!(unit.factor>0)||!unit.base){issues.push('Compra con fecha, cantidad, unidad o precios inválidos: '+m.productName);continue}
       if(m.promo&&effective>normal){issues.push('El precio promocional supera el precio normal: '+m.productName);continue}
@@ -78,11 +103,19 @@
       plan.purchases.push(candidate);
     }
     for(const m of source.meals||[]){
-      const date=parseDate(m.date),amount=Number(m.amount),restaurant=findName(data.establishmentDirectory||[],m.restaurantName),members=Array.isArray(m.memberNames)?m.memberNames:[];
-      if(!date||!Number.isFinite(amount)||!(amount>0)||!restaurant||!members.length||members.some(n=>!findName(data.familyRoster||[],n))){issues.push('Comida con restaurante, integrantes, fecha o valor no reconocido: '+(m.restaurantName||m.id));continue}
+      const date=parseDate(m.date),amount=Number(m.amount),restaurantName=String(m.restaurantName||m.store||'').trim(),members=Array.isArray(m.memberNames)?m.memberNames.map(x=>String(x||'').trim()).filter(Boolean):[];
+      let restaurant=findName(data.establishmentDirectory||[],restaurantName);
+      if(restaurant?.archived){restaurant={...restaurant,archived:false};plan.catalog.establishmentDirectory.push(restaurant)}
+      if(!restaurant&&restaurantName){restaurant={id:'import-restaurant-'+norm(restaurantName).replace(/[^a-z0-9]+/g,'-'),name:restaurantName,archived:false};plan.catalog.establishmentDirectory.push(restaurant)}
+      const people=members.map(name=>{
+        let person=findName(data.familyRoster||[],name);
+        if(person?.archived){person={...person,archived:false};plan.catalog.familyRoster.push(person)}
+        if(!person){person={id:'import-member-'+norm(name).replace(/[^a-z0-9]+/g,'-'),name,archived:false};plan.catalog.familyRoster.push(person)}
+        return person;
+      });
+      if(!date||!Number.isFinite(amount)||!(amount>0)||!restaurant||!members.length||members.length!==people.length){issues.push('Comida con restaurante, integrantes, fecha o valor inválido: '+(restaurantName||m.id));continue}
       const current=data.meals.find(x=>x.id===m.id);
       if(current){if(String(current.amount)===String(amount)&&parseDate(current.date)===date&&norm(current.restaurantName)===norm(m.restaurantName)&&JSON.stringify(current.memberNames||[])===JSON.stringify(members))duplicates.push('Comida '+m.id);else issues.push('Conflicto de identificador en comida: '+m.id);continue}
-      const people=members.map(n=>findName(data.familyRoster,n));
       plan.meals.push({...m,date,amount,memberIds:people.map(x=>x.id),memberNames:people.map(x=>x.name),member:people[0].name,restaurantId:restaurant.id,restaurantName:restaurant.name,store:restaurant.name,voided:false});
     }
     for(const s of source.services||[]){
@@ -130,6 +163,19 @@
       currentRaw=localStorage.getItem('miCocinaV5');
       if(currentRaw===null)throw Error('No se encontró el almacenamiento local esperado. No se modificó nada.');
       const next=JSON.parse(JSON.stringify(data));
+      next.products=Array.isArray(next.products)?next.products:[];
+      next.categories=Array.isArray(next.categories)?next.categories:[];
+      next.stores=Array.isArray(next.stores)?next.stores:[];
+      next.storeCatalog=Array.isArray(next.storeCatalog)?next.storeCatalog:[];
+      next.familyRoster=Array.isArray(next.familyRoster)?next.familyRoster:[];
+      next.establishmentDirectory=Array.isArray(next.establishmentDirectory)?next.establishmentDirectory:[];
+      next.status=next.status&&typeof next.status==='object'?next.status:{};
+      for(const c of result.plan.catalog.categories)if(!next.categories.some(x=>norm(x)===norm(c)))next.categories.push(c);
+      for(const p of result.plan.catalog.products)if(!next.products.some(x=>norm(x.name)===norm(p.name))){next.products.push(p);next.status[p.id]='unset'}
+      for(const n of result.plan.catalog.stores)if(!next.stores.some(x=>norm(x)===norm(n)))next.stores.push(n);
+      for(const x of result.plan.catalog.storeCatalog)if(!next.storeCatalog.some(y=>norm(y.name)===norm(x.name)))next.storeCatalog.push(x);
+      for(const x of result.plan.catalog.familyRoster)if(!next.familyRoster.some(y=>norm(y.name)===norm(x.name)))next.familyRoster.push(x);
+      for(const x of result.plan.catalog.establishmentDirectory)if(!next.establishmentDirectory.some(y=>norm(y.name)===norm(x.name)))next.establishmentDirectory.push(x);
       next.purchases.push(...result.plan.purchases);next.meals.push(...result.plan.meals);next.services.push(...result.plan.services);
       next.importReceipts=Array.isArray(next.importReceipts)?next.importReceipts:[];
       next.importReceipts.push({batchId:pkg.batchId,fingerprint:JSON.stringify(pkg),importedAt:new Date().toISOString(),counts:{purchases:result.plan.purchases.length,meals:result.plan.meals.length,services:result.plan.services.length}});
