@@ -20,4 +20,4 @@ jobs:
       - name: Transfer regression tests
         run: node tests/transfer-qa.cjs
       - name: Share target manifest checks
-        run: node -e "const m=require('./manifest.webmanifest'); if(!m.share_target || !m.share_target.action) process.exit(1)"
+        run: node -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('./manifest.webmanifest','utf8')); if(!m.share_target || !m.share_target.action) process.exit(1)"
