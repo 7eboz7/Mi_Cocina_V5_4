@@ -7,7 +7,9 @@
     const raw=String(value??'').trim();
     if(!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2})?$/.test(raw))return null;
     const parts=raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}):(\d{2}))?$/);
-    const d=new Date(+parts[1],+parts[2]-1,+parts[3],+(parts[4]||0),+(parts[5]||0),+(parts[6]||0));
+    const hour=+(parts[4]||0),minute=+(parts[5]||0),second=+(parts[6]||0);
+    if(hour>23||minute>59||second>59)return null;
+    const d=new Date(+parts[1],+parts[2]-1,+parts[3],hour,minute,second);
     if(d.getFullYear()!==+parts[1]||d.getMonth()!==+parts[2]-1||d.getDate()!==+parts[3])return null;
     return raw;
   }
@@ -61,6 +63,13 @@
     const unique=(items,label)=>{const ids=new Set();for(const x of items){if(!x||typeof x.id!=='string'||!x.id.trim()||ids.has(x.id))throw Error(label+': identificador faltante o repetido.');ids.add(x.id)}};
     for(const type of ['purchases','meals','services'])unique(source[type]||[],type);
     const findName=(items,name)=>items.find(x=>norm(x.name)===norm(name));
+    const planned=(key,name)=>plan.catalog[key].find(x=>norm(x.name)===norm(name));
+    const makeId=(prefix,name,collections)=>{
+      const base=prefix+norm(name).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||prefix+'item';
+      const used=new Set(collections.flatMap(items=>(items||[]).map(x=>String(x.id||''))));
+      let id=base,n=2;while(used.has(id))id=base+'-'+n++;
+      return id;
+    };
     const categoryFor=(m)=>{
       if(String(m.category||'').trim())return String(m.category).trim();
       const n=norm(m.productName);
@@ -80,17 +89,18 @@
       const name=String(m.productName||'').trim();if(!name)return null;
       let p=findName(data.products||[],name);
       if(p){if(p.archived){p={...p,archived:false};plan.catalog.products.push(p)}return p}
-      p={id:'import-product-'+norm(name).replace(/[^a-z0-9]+/g,'-'),name,category:categoryFor(m)};
-      if((data.products||[]).some(x=>x.id===p.id)||plan.catalog.products.some(x=>x.id===p.id))p.id+='-'+String((data.products||[]).length+plan.catalog.products.length+1);
+      p=planned('products',name);
+      if(p)return p;
+      p={id:makeId('import-product-',name,[data.products,plan.catalog.products]),name,category:categoryFor(m)};
       ensureCategory(p.category);plan.catalog.products.push(p);return p;
     };
     const ensureStore=name=>{
       const n=String(name||'').trim();if(!n)return false;
-      const found=(data.storeCatalog||[]).find(x=>norm(x.name)===norm(n));
-      const legacy=(data.stores||[]).some(x=>norm(x)===norm(n));
+      const found=findName(data.storeCatalog||[],n)||planned('storeCatalog',n);
+      const legacy=(data.stores||[]).some(x=>norm(x)===norm(n))||plan.catalog.stores.some(x=>norm(x)===norm(n));
       if(!legacy)plan.catalog.stores.push(n);
-      if(found){if(found.archived)plan.catalog.storeCatalog.push({...found,archived:false});return true}
-      plan.catalog.storeCatalog.push({id:'import-store-'+norm(n).replace(/[^a-z0-9]+/g,'-'),name:n,archived:false});
+      if(found){if(found.archived&&!planned('storeCatalog',n))plan.catalog.storeCatalog.push({...found,archived:false});return true}
+      plan.catalog.storeCatalog.push({id:makeId('import-store-',n,[data.storeCatalog,plan.catalog.storeCatalog]),name:n,archived:false});
       return true;
     };
     for(const m of source.purchases||[]){
@@ -110,18 +120,18 @@
     }
     for(const m of source.meals||[]){
       const date=parseDate(m.date),amount=Number(m.amount),restaurantName=String(m.restaurantName||m.store||'').trim(),members=Array.isArray(m.memberNames)?m.memberNames.map(x=>String(x||'').trim()).filter(Boolean):[];
-      let restaurant=findName(data.establishmentDirectory||[],restaurantName);
-      if(restaurant?.archived){restaurant={...restaurant,archived:false};plan.catalog.establishmentDirectory.push(restaurant)}
-      if(!restaurant&&restaurantName){restaurant={id:'import-restaurant-'+norm(restaurantName).replace(/[^a-z0-9]+/g,'-'),name:restaurantName,archived:false};plan.catalog.establishmentDirectory.push(restaurant)}
+      let restaurant=findName(data.establishmentDirectory||[],restaurantName)||planned('establishmentDirectory',restaurantName);
+      if(restaurant?.archived&&!planned('establishmentDirectory',restaurantName)){restaurant={...restaurant,archived:false};plan.catalog.establishmentDirectory.push(restaurant)}
+      if(!restaurant&&restaurantName){restaurant={id:makeId('import-restaurant-',restaurantName,[data.establishmentDirectory,plan.catalog.establishmentDirectory]),name:restaurantName,archived:false};plan.catalog.establishmentDirectory.push(restaurant)}
       const people=members.map(name=>{
-        let person=findName(data.familyRoster||[],name);
-        if(person?.archived){person={...person,archived:false};plan.catalog.familyRoster.push(person)}
-        if(!person){person={id:'import-member-'+norm(name).replace(/[^a-z0-9]+/g,'-'),name,archived:false};plan.catalog.familyRoster.push(person)}
+        let person=findName(data.familyRoster||[],name)||planned('familyRoster',name);
+        if(person?.archived&&!planned('familyRoster',name)){person={...person,archived:false};plan.catalog.familyRoster.push(person)}
+        if(!person){person={id:makeId('import-member-',name,[data.familyRoster,plan.catalog.familyRoster]),name,archived:false};plan.catalog.familyRoster.push(person)}
         return person;
       });
       if(!date||!Number.isFinite(amount)||!(amount>0)||!restaurant||!members.length||members.length!==people.length){issues.push('Comida con restaurante, integrantes, fecha o valor inválido: '+(restaurantName||m.id));continue}
       const current=data.meals.find(x=>x.id===m.id);
-      if(current){if(String(current.amount)===String(amount)&&parseDate(current.date)===date&&norm(current.restaurantName)===norm(m.restaurantName)&&JSON.stringify(current.memberNames||[])===JSON.stringify(members))duplicates.push('Comida '+m.id);else issues.push('Conflicto de identificador en comida: '+m.id);continue}
+      if(current){if(String(current.amount)===String(amount)&&parseDate(current.date)===date&&norm(current.restaurantName||current.store)===norm(restaurantName)&&JSON.stringify(current.memberNames||[])===JSON.stringify(members))duplicates.push('Comida '+m.id);else issues.push('Conflicto de identificador en comida: '+m.id);continue}
       plan.meals.push({...m,date,amount,memberIds:people.map(x=>x.id),memberNames:people.map(x=>x.name),member:people[0].name,restaurantId:restaurant.id,restaurantName:restaurant.name,store:restaurant.name,voided:false});
     }
     for(const s of source.services||[]){
@@ -164,7 +174,7 @@
   }
   async function commit(pkg,result){
     const button=document.getElementById('confirmShareImport');if(button)button.disabled=true;
-    let snapshotId=null,writeAttempted=false,currentRaw=null;
+    let snapshotId=null,writeAttempted=false,currentRaw=null,previousData=data;
     try{
       currentRaw=localStorage.getItem('miCocinaV5');
       if(currentRaw===null)throw Error('No se encontró el almacenamiento local esperado. No se modificó nada.');
@@ -199,7 +209,10 @@
       root.innerHTML='<h3>Incorporación completada</h3><p>Compras: '+result.plan.purchases.length+' · Comidas: '+result.plan.meals.length+' · Servicios: '+result.plan.services.length+'</p><p class="muted">Los datos anteriores se conservaron. Se creó una copia local previa y el paquete quedó registrado para evitar duplicados.</p><button class="secondary full" id="closeShareResult">Cerrar</button>';
       document.getElementById('closeShareResult').addEventListener('click',()=>{root.hidden=true;root.innerHTML=''});
     }catch(err){
-      if(writeAttempted&&currentRaw!==null){try{localStorage.setItem('miCocinaV5',currentRaw)}catch(restoreError){console.error('No fue posible restaurar el valor previo; conservar copia local:',restoreError)}}
+      if(writeAttempted&&currentRaw!==null){
+        try{localStorage.setItem('miCocinaV5',currentRaw);data=previousData;render()}
+        catch(restoreError){data=previousData;console.error('No fue posible restaurar el almacenamiento; conservar copia local:',restoreError)}
+      }
       if(snapshotId){
         try{const db=await openDB();const tx=db.transaction(BACKUP_STORE,'readonly'),r=tx.objectStore(BACKUP_STORE).get(snapshotId);await new Promise((resolve,reject)=>{r.onsuccess=resolve;r.onerror=()=>reject(r.error)});db.close()}catch(_){}
       }
