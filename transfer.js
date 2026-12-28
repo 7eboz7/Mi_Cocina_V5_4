@@ -114,7 +114,7 @@
       if(!date||!Number.isFinite(qty)||!(qty>0)||!Number.isFinite(total)||!(total>0)||!Number.isFinite(normal)||!(normal>0)||!Number.isFinite(effective)||!(effective>0)||!unit||!Number.isFinite(Number(unit.factor))||!(unit.factor>0)||!unit.base){issues.push('Compra con fecha, cantidad, unidad o precios inválidos: '+m.productName);continue}
       if(m.promo&&effective>normal){issues.push('El precio promocional supera el precio normal: '+m.productName);continue}
       const current=data.purchases.find(x=>x.id===m.id);
-      const candidate={...m,productId:p.id,productName:p.name,category:p.category,store,date,qty,unit:m.unit,unitFactor:unit.factor,base:unit.base,normalPrice:normal,effectivePrice:effective,total,promo:!!m.promo,voided:false};
+      const candidate={...m,productId:p.id,productName:p.name,category:p.category,store,date,qty,unit:m.unit,unitFactor:unit.factor,base:unit.base,normalPrice:normal,effectivePrice:effective,total,promo:!!m.promo,test:(pkg.testOnly===true||m.test===true||m.source==='test'),voided:false};
       if(current){const same=['productId','store','qty','unit','normalPrice','effectivePrice','total'].every(k=>String(current[k])===String(candidate[k]))&&parseDate(current.date)===date;if(same)duplicates.push('Compra '+m.id);else issues.push('Conflicto de identificador en compra: '+m.id);continue}
       plan.purchases.push(candidate);
     }
