@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validate } from "./worker.js";
+const base={format:"mi-cocina-transfer",version:1,schema:4,batchId:"test-batch-1",records:{purchases:[],meals:[],services:[]}};
+test("accepts empty additive package",()=>assert.equal(validate(structuredClone(base)),null));
+test("rejects wrong transfer format",()=>assert.match(validate({...base,format:"backup"}),/Formato/));
+test("rejects missing batch ID",()=>assert.match(validate({...base,batchId:""}),/Formato/));
+test("rejects duplicate record IDs",()=>{const p=structuredClone(base);p.records.meals=[{id:"x",date:"2026-12-29",amount:1000,restaurantName:"Sitio",memberNames:["A"]},{id:"x",date:"2026-12-29",amount:1000,restaurantName:"Sitio",memberNames:["A"]}];assert.match(validate(p),/repetidos/)});
+test("rejects invalid dates",()=>{const p=structuredClone(base);p.records.services=[{id:"s1",date:"2026-99-99",amount:1000,serviceName:"Agua"}];assert.match(validate(p),/Fecha inválida/)});
+test("rejects incomplete purchase",()=>{const p=structuredClone(base);p.records.purchases=[{id:"p1",date:"2026-12-29",productName:"Arroz"}];assert.match(validate(p),/Compra incompleta/)});
+test("rejects oversized batch",()=>{const p=structuredClone(base);p.records.meals=Array.from({length:501},(_,i)=>({id:String(i),date:"2026-12-29",amount:1000,restaurantName:"Sitio",memberNames:["A"]}));assert.match(validate(p),/500 registros/)});
+test("accepts valid purchase, meal and service",()=>{const p=structuredClone(base);p.records.purchases=[{id:"p1",date:"2026-12-29",productName:"Arroz",store:"D1",qty:1,total:5000,normalPrice:5000,effectivePrice:5000,unit:"libra"}];p.records.meals=[{id:"m1",date:"2026-12-29",amount:12000,restaurantName:"Restaurante",memberNames:["Caleb"]}];p.records.services=[{id:"s1",date:"2026-12-29",amount:90000,serviceName:"Agua"}];assert.equal(validate(p),null)});

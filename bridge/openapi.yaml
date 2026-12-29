@@ -1,0 +1,52 @@
+openapi: 3.1.0
+info:
+  title: Mi Cocina private transfer bridge
+  version: 1.0.0
+  description: Adds validated household purchase, meal and service records to the private Mi Cocina inbox. Never edits or deletes local PWA data.
+servers:
+  - url: https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Transfer:
+      type: object
+      required: [format, version, schema, batchId, records]
+      properties:
+        format: { type: string, const: mi-cocina-transfer }
+        version: { type: integer, const: 1 }
+        schema: { type: integer, const: 4 }
+        batchId: { type: string, minLength: 1 }
+        testOnly: { type: boolean, default: false }
+        records:
+          type: object
+          properties:
+            purchases: { type: array, items: { type: object, additionalProperties: true } }
+            meals: { type: array, items: { type: object, additionalProperties: true } }
+            services: { type: array, items: { type: object, additionalProperties: true } }
+security:
+  - bearerAuth: []
+paths:
+  /v1/health:
+    get:
+      operationId: checkBridge
+      summary: Check private bridge status
+      responses:
+        '200': { description: Bridge is available }
+  /v1/transfers:
+    post:
+      operationId: addMiCocinaRecords
+      summary: Add household records to Mi Cocina inbox
+      description: Creates a new additive transfer package. Use unique stable record IDs and a unique batchId. Never send a full backup, existing history, passwords, or unrelated personal data. Use testOnly false for real records.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Transfer' }
+      responses:
+        '201': { description: Transfer accepted }
+        '200': { description: Duplicate package already accepted }
+        '400': { description: Validation failed }
+        '409': { description: Batch ID conflict }
