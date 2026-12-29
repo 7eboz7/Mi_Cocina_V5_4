@@ -36,6 +36,9 @@ assert.match(transfer,/test:\(pkg\.testOnly===true\|\|m\.test===true\|\|m\.sourc
 assert.match(app,/voided:false,test:false\};\s*data\.purchases\.push\(move\)/,
  'new manual purchases must be explicitly real');
 
+assert.match(app,/function historical\(id,base,factor\)\{return data\.purchases\.filter\(x=>isFinancialPurchase\(x\)&&x\.productId===id/ ,
+ 'test purchases must not distort historical price comparisons');
+
 // Cleanup remains restricted to explicitly identified test movements.
 assert.match(app,/m\.test===true\|\|m\.source==='test'/);
 console.log('OK: aislamiento real ejecutado; pruebas excluidas, reales y registros antiguos conservados.');
