@@ -1,4 +1,4 @@
-const CACHE='mi-cocina-v5-5-share-target-23';
+const CACHE='mi-cocina-v5-5-share-target-24';
 const ASSETS=['./','./index.html','./styles.css','./app.js','./catalog-manager.js','./transfer.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const DB_NAME='mi-cocina-share-inbox',STORE='inbox';
 function saveShared(payload){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,2);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'});if(!r.result.objectStoreNames.contains('snapshots'))r.result.createObjectStore('snapshots',{keyPath:'id'})};r.onsuccess=()=>{const db=r.result,tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(payload);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}};r.onerror=()=>reject(r.error)})}
