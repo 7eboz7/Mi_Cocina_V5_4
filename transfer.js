@@ -204,6 +204,7 @@
       data=next;
       try{render()}catch(renderError){console.error('Mi Cocina guardó los datos, pero no pudo actualizar la vista:',renderError)}
       await deleteInbox(pendingInbox?.id);
+      if(pendingInbox?.remoteId){try{await window.MiCocinaBridge?.ack(pendingInbox.remoteId)}catch(ackError){console.warn('El registro local quedó guardado; el acuse remoto se reintentará al volver a consultar:',ackError)}}
       pendingInbox=null;
       const root=document.getElementById('shareImportPanel');
       root.innerHTML='<h3>Incorporación completada</h3><p>Compras: '+result.plan.purchases.length+' · Comidas: '+result.plan.meals.length+' · Servicios: '+result.plan.services.length+'</p><p class="muted">Los datos anteriores se conservaron. Se creó una copia local previa y el paquete quedó registrado para evitar duplicados.</p><button class="secondary full" id="closeShareResult">Cerrar</button>';
@@ -227,7 +228,7 @@
   }
   async function receive(){
     if(!new URLSearchParams(location.search).has('shared'))return;
-    try{pendingInbox=await getLatestInbox();const pkg=readPackage(pendingInbox);const result=validateAndPlan(pkg);showPanel(pkg,result)}
+    try{pendingInbox=await getLatestInbox();const pkg=readPackage(pendingInbox);const result=validateAndPlan(pkg);if(result.already){if(pendingInbox?.remoteId)await window.MiCocinaBridge?.ack(pendingInbox.remoteId);await deleteInbox(pendingInbox?.id);pendingInbox=null;return}showPanel(pkg,result)}
     catch(err){showError(err)}
     finally{history.replaceState({},'',location.pathname+location.hash)}
   }
