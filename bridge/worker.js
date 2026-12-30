@@ -1,7 +1,8 @@
 const cors = origin => ({
   "Access-Control-Allow-Origin": origin || "*",
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization,Content-Type",
+  "Access-Control-Allow-Headers": "Authorization,Content-Type,Accept,Mcp-Session-Id,Last-Event-ID",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin"
 });
@@ -32,30 +33,78 @@ function validate(payload){
   }
   return null;
 }
+async function storeTransfer(payload,db){
+  const serialized=JSON.stringify(payload);
+  const prior=await db.prepare("SELECT batch_id,payload FROM transfers WHERE batch_id=?").bind(payload.batchId).first();
+  if(prior){
+    if(prior.payload!==serialized) return {error:"batchId existente con contenido diferente",status:409};
+    return {accepted:true,duplicate:true,batchId:payload.batchId};
+  }
+  const createdAt=new Date().toISOString();
+  await db.prepare("INSERT INTO transfers (id,batch_id,payload,created_at) VALUES (?,?,?,?)")
+    .bind(crypto.randomUUID(),payload.batchId,serialized,createdAt).run();
+  return {accepted:true,duplicate:false,batchId:payload.batchId,createdAt};
+}
+const tools = [
+  {name:"mi_cocina_registrar_paquete",description:"Envía un paquete aditivo de compras, comidas y/o pagos de servicios a la bandeja privada de Mi Cocina. No modifica datos locales ni confirma la importación en la PWA.",inputSchema:{type:"object",additionalProperties:false,properties:{payload:{type:"object",description:"Paquete completo con format mi-cocina-transfer, version 1, schema 4, batchId y records."}},required:["payload"]}},
+  {name:"mi_cocina_estado_puente",description:"Comprueba que el puente privado de Mi Cocina está disponible.",inputSchema:{type:"object",additionalProperties:false,properties:{}}}
+];
+const mcpResult=(id,result)=>json({jsonrpc:"2.0",id,result});
+function mcpError(id,code,message){return json({jsonrpc:"2.0",id,error:{code,message}});}
+async function handleMcp(request,env,headers){
+  if(request.method!=="POST") return json({error:"MCP usa POST; GET y DELETE no están habilitados."},405,headers);
+  const accept=request.headers.get("Accept")||"";
+  if(!accept.includes("application/json")||!accept.includes("text/event-stream"))
+    return json({error:"El encabezado Accept debe incluir application/json y text/event-stream."},406,headers);
+  let body;
+  try{body=await request.json();}catch{return json({jsonrpc:"2.0",id:null,error:{code:-32700,message:"JSON inválido"}} ,400,headers);}
+  if(!body||body.jsonrpc!=="2.0"||typeof body.method!=="string")
+    return mcpError(body?.id??null,-32600,"Solicitud JSON-RPC inválida.");
+  const id=body.id;
+  if(body.method==="notifications/initialized"||body.method==="notifications/cancelled") return new Response(null,{status:202,headers});
+  if(id===undefined) return mcpError(null,-32600,"Notificación no reconocida.");
+  if(body.method==="initialize"){
+    const requested=body.params?.protocolVersion||"2025-03-26";
+    const supported=["2025-11-25","2025-06-18","2025-03-26"];
+    const protocolVersion=supported.includes(requested)?requested:"2025-03-26";
+    return mcpResult(id,{protocolVersion,capabilities:{tools:{listChanged:false}},serverInfo:{name:"mi-cocina-bridge",version:"1.0.0"},instructions:"Puente privado y aditivo de Mi Cocina. Registra paquetes en una bandeja pendiente; la PWA conserva la revisión y confirmación local."});
+  }
+  if(body.method==="ping") return mcpResult(id,{});
+  if(body.method==="tools/list") return mcpResult(id,{tools});
+  if(body.method==="tools/call"){
+    const name=body.params?.name,args=body.params?.arguments||{};
+    if(name==="mi_cocina_estado_puente") return mcpResult(id,{content:[{type:"text",text:"Puente Mi Cocina disponible."}],structuredContent:{ok:true,service:"mi-cocina-bridge",version:1}});
+    if(name==="mi_cocina_registrar_paquete"){
+      const payload=args.payload,error=validate(payload);
+      if(error) return mcpResult(id,{isError:true,content:[{type:"text",text:error}]});
+      try{
+        const saved=await storeTransfer(payload,env.DB);
+        if(saved.error) return mcpResult(id,{isError:true,content:[{type:"text",text:saved.error}]});
+        return mcpResult(id,{content:[{type:"text",text:saved.duplicate?"El paquete ya estaba registrado; no se creó un duplicado.":"Paquete recibido en la bandeja privada de Mi Cocina."}],structuredContent:saved});
+      }catch(error){return mcpResult(id,{isError:true,content:[{type:"text",text:"No se pudo guardar el paquete: "+String(error?.message||error)}]});}
+    }
+    return mcpError(id,-32602,"Herramienta desconocida.");
+  }
+  return mcpError(id,-32601,"Método no encontrado.");
+}
 export { validate };
 export default {
  async fetch(request,env){
   const origin=request.headers.get("Origin")||"*";
-  if(request.method==="OPTIONS") return new Response(null,{status:204,headers:cors(origin)});
   const headers=cors(origin),url=new URL(request.url);
-  if(!["GET","POST"].includes(request.method)) return json({error:"Método no permitido"},405,headers);
+  if(request.method==="OPTIONS") return new Response(null,{status:204,headers});
   if(!env.API_TOKEN || request.headers.get("Authorization")!=="Bearer "+env.API_TOKEN)
     return json({error:"No autorizado"},401,headers);
+  if(url.pathname==="/mcp") return handleMcp(request,env,headers);
+  if(!["GET","POST"].includes(request.method)) return json({error:"Método no permitido"},405,headers);
   try{
    if(url.pathname==="/v1/health" && request.method==="GET") return json({ok:true,service:"mi-cocina-bridge",version:1},200,headers);
    if(url.pathname==="/v1/transfers" && request.method==="POST"){
     const payload=await request.json(),error=validate(payload);
     if(error) return json({error},400,headers);
-    const serialized=JSON.stringify(payload);
-    const prior=await env.DB.prepare("SELECT batch_id,payload FROM transfers WHERE batch_id=?").bind(payload.batchId).first();
-    if(prior){
-      if(prior.payload!==serialized) return json({error:"batchId existente con contenido diferente"},409,headers);
-      return json({accepted:true,duplicate:true,batchId:payload.batchId},200,headers);
-    }
-    const id=crypto.randomUUID(),createdAt=new Date().toISOString();
-    await env.DB.prepare("INSERT INTO transfers (id,batch_id,payload,created_at) VALUES (?,?,?,?)")
-      .bind(id,payload.batchId,serialized,createdAt).run();
-    return json({accepted:true,duplicate:false,batchId:payload.batchId,createdAt},201,headers);
+    const saved=await storeTransfer(payload,env.DB);
+    if(saved.error) return json({error:saved.error},saved.status,headers);
+    return json(saved,saved.duplicate?200:201,headers);
    }
    if(url.pathname==="/v1/transfers" && request.method==="GET"){
     const after=url.searchParams.get("after")||"";
